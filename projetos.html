@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Projetos</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .proj-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px 18px;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative; overflow: hidden;
+      text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; gap: 0;
+    }
+    .proj-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      background: var(--proj-color, var(--accent));
+    }
+    .proj-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--proj-color, var(--accent)); }
+
+    .proj-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .proj-icon-wrap {
+      width: 44px; height: 44px; border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+      background: var(--proj-soft, var(--accent-soft));
+      color: var(--proj-color, var(--accent));
+    }
+    .proj-menu-btn {
+      width: 28px; height: 28px; border-radius: var(--radius-sm);
+      border: none; background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: var(--text3); transition: background var(--transition);
+    }
+    .proj-menu-btn:hover { background: var(--surface2); color: var(--text); }
+
+    .proj-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .proj-desc { font-size: 12px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; }
+
+    .proj-stats { display: flex; gap: 14px; margin-bottom: 14px; }
+    .proj-stat { display: flex; flex-direction: column; gap: 2px; }
+    .proj-stat-val { font-size: 18px; font-weight: 800; }
+    .proj-stat-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); }
+
+    .proj-progress-wrap { margin-bottom: 12px; }
+    .proj-progress-label {
+      display: flex; justify-content: space-between; margin-bottom: 5px;
+      font-size: 11px; color: var(--text3);
+    }
+    .proj-progress-bar { height: 5px; background: var(--border); border-radius: 5px; overflow: hidden; }
+    .proj-progress-fill { height: 100%; border-radius: 5px; background: var(--proj-color, var(--accent)); }
+
+    .proj-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+    .proj-members { display: flex; }
+    .proj-avatar {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; color: #fff;
+      border: 2px solid var(--surface);
+      margin-left: -6px;
+    }
+    .proj-avatar:first-child { margin-left: 0; }
+    .proj-updated { font-size: 11px; color: var(--text3); }
+
+    /* New project card */
+    .proj-card-new {
+      background: transparent;
+      border: 2px dashed var(--border2);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; min-height: 200px; cursor: pointer;
+      transition: all var(--transition); text-decoration: none; color: var(--text2);
+      border-radius: var(--radius-lg);
+    }
+    .proj-card-new:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .proj-card-new i { font-size: 28px; }
+    .proj-card-new span { font-size: 13px; font-weight: 600; }
+
+    /* Filters bar */
+    .filters-bar {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- MODAL: NOVO PROJETO -->
+<div class="modal-overlay" id="modal-new-proj">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Novo Projeto</span>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-new-proj')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nome do Projeto</label>
+        <input type="text" class="form-input" id="new-proj-name" placeholder="Ex: Projeto Zeta" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-textarea" id="new-proj-desc" placeholder="Descreva o objetivo deste projeto..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cor do Projeto</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap" id="color-picker">
+          <div class="color-opt" data-color="#3B82F6" style="width:28px;height:28px;border-radius:50%;background:#3B82F6;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-color="#8B5CF6" style="width:28px;height:28px;border-radius:50%;background:#8B5CF6;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-color="#10B981" style="width:28px;height:28px;border-radius:50%;background:#10B981;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-color="#F59E0B" style="width:28px;height:28px;border-radius:50%;background:#F59E0B;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-color="#EF4444" style="width:28px;height:28px;border-radius:50%;background:#EF4444;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-color="#0EA5E9" style="width:28px;height:28px;border-radius:50%;background:#0EA5E9;cursor:pointer;border:3px solid transparent" onclick="pickColor(this)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-new-proj')">Cancelar</button>
+      <button class="btn btn-primary" onclick="createProject()"><i class="ti ti-plus"></i> Criar Projeto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EXCLUIR PROJETO -->
+<div class="modal-overlay" id="modal-del-proj">
+  <div class="modal-box sm">
+    <div class="modal-body" style="text-align:center;padding:28px 24px">
+      <div style="width:56px;height:56px;border-radius:14px;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--danger-t);margin:0 auto 14px">
+        <i class="ti ti-trash"></i>
+      </div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">Excluir Projeto?</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:22px" id="del-proj-msg">Todos os documentos serão removidos permanentemente.</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-secondary" onclick="closeModal('modal-del-proj')">Cancelar</button>
+        <button class="btn btn-danger" id="btn-confirm-del-proj" onclick="closeModal('modal-del-proj');toast('Projeto excluído.','success')">
+          <i class="ti ti-trash"></i> Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-brand" data-logo data-logo-size="30" data-logo-text="true"></div>
+    <div class="topbar-center">
+      <nav class="breadcrumb">
+        <a href="index.html">Início</a>
+        <span class="sep">›</span>
+        <span class="current">Projetos</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="theme-toggle" title="Alternar tema"><i class="ti ti-moon"></i></button>
+      <button class="icon-btn" title="Notificações" onclick="toast('Nenhuma notificação nova.','info')"><i class="ti ti-bell"></i></button>
+      <button class="avatar-btn" onclick="window.location.href='perfil.html'" id="user-avatar">JS</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">Menu</div>
+    <a class="nav-item" href="index.html" data-page="index.html"><i class="ti ti-home"></i><span class="nav-label">Início</span></a>
+    <a class="nav-item active" href="projetos.html" data-page="projetos.html"><i class="ti ti-folders"></i><span class="nav-label">Projetos</span></a>
+    <a class="nav-item" href="documentos.html" data-page="documentos.html"><i class="ti ti-file-text"></i><span class="nav-label">Documentos</span></a>
+    <a class="nav-item" href="perfil.html" data-page="perfil.html"><i class="ti ti-user"></i><span class="nav-label">Perfil</span></a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Projetos</div>
+    <a class="nav-item" href="documentos.html?proj=alpha"><span class="proj-dot" style="background:#3B82F6"></span><span class="nav-label">Projeto Alpha</span><span class="nav-badge">5</span></a>
+    <a class="nav-item" href="documentos.html?proj=beta"><span class="proj-dot" style="background:#8B5CF6"></span><span class="nav-label">Projeto Beta</span><span class="nav-badge">3</span></a>
+    <a class="nav-item" href="documentos.html?proj=gamma"><span class="proj-dot" style="background:#10B981"></span><span class="nav-label">Projeto Gamma</span><span class="nav-badge">7</span></a>
+    <a class="nav-item" href="documentos.html?proj=delta"><span class="proj-dot" style="background:#F59E0B"></span><span class="nav-label">Projeto Delta</span><span class="nav-badge">4</span></a>
+    <a class="nav-item" href="documentos.html?proj=epsilon"><span class="proj-dot" style="background:#EF4444"></span><span class="nav-label">Projeto Epsilon</span><span class="nav-badge">4</span></a>
+    <div class="sidebar-divider"></div>
+    <a class="nav-item" href="login.html" onclick="logout(); return false;"><i class="ti ti-logout"></i><span class="nav-label">Sair</span></a>
+  </nav>
+
+  <!-- CONTENT -->
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <div class="page-header-left">
+        <div class="page-title">Projetos</div>
+        <div class="page-subtitle">5 projetos ativos na organização</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary"><i class="ti ti-filter"></i> Filtrar</button>
+        <button class="btn btn-primary" onclick="openModal('modal-new-proj')"><i class="ti ti-plus"></i> Novo Projeto</button>
+      </div>
+    </div>
+
+    <!-- Filter chips -->
+    <div class="filters-bar fade-in fade-in-1">
+      <div class="chip-group">
+        <span class="chip active" onclick="filterChip(this,'all')">Todos (5)</span>
+        <span class="chip" onclick="filterChip(this,'ativo')">Ativos</span>
+        <span class="chip" onclick="filterChip(this,'revisao')">Em Revisão</span>
+        <span class="chip" onclick="filterChip(this,'arquivado')">Arquivados</span>
+      </div>
+      <div style="margin-left:auto">
+        <div class="search-box">
+          <i class="ti ti-search"></i>
+          <input type="text" class="form-input" placeholder="Buscar projeto..." style="width:200px;padding-left:36px;padding-top:8px;padding-bottom:8px" id="proj-search" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="projects-grid fade-in fade-in-2" id="projects-grid">
+
+      <!-- Alpha -->
+      <a class="proj-card" href="documentos.html?proj=alpha" style="--proj-color:#3B82F6;--proj-soft:#EFF6FF">
+        <div class="proj-card-header">
+          <div class="proj-icon-wrap"><i class="ti ti-folders"></i></div>
+          <button class="proj-menu-btn" onclick="event.preventDefault();event.stopPropagation();openModal('modal-del-proj')"><i class="ti ti-dots-vertical"></i></button>
+        </div>
+        <div class="proj-name">Projeto Alpha</div>
+        <div class="proj-desc">Especificações e documentação técnica do sistema principal.</div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="proj-stat-val">5</span><span class="proj-stat-lbl">Docs</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">3</span><span class="proj-stat-lbl">Ativos</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">1</span><span class="proj-stat-lbl">Revisão</span></div>
+        </div>
+        <div class="proj-progress-wrap">
+          <div class="proj-progress-label"><span>Progresso</span><span>60%</span></div>
+          <div class="proj-progress-bar"><div class="proj-progress-fill" style="width:60%"></div></div>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-members">
+            <div class="proj-avatar" style="background:#3B82F6">JS</div>
+            <div class="proj-avatar" style="background:#8B5CF6">MA</div>
+            <div class="proj-avatar" style="background:#10B981">PL</div>
+          </div>
+          <span class="proj-updated">Atualizado 12/05</span>
+        </div>
+      </a>
+
+      <!-- Beta -->
+      <a class="proj-card" href="documentos.html?proj=beta" style="--proj-color:#8B5CF6;--proj-soft:#F5F3FF">
+        <div class="proj-card-header">
+          <div class="proj-icon-wrap"><i class="ti ti-folders"></i></div>
+          <button class="proj-menu-btn" onclick="event.preventDefault();event.stopPropagation();openModal('modal-del-proj')"><i class="ti ti-dots-vertical"></i></button>
+        </div>
+        <div class="proj-name">Projeto Beta</div>
+        <div class="proj-desc">Módulo de integração com sistemas externos e APIs.</div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="proj-stat-val">3</span><span class="proj-stat-lbl">Docs</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">2</span><span class="proj-stat-lbl">Ativos</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">1</span><span class="proj-stat-lbl">Revisão</span></div>
+        </div>
+        <div class="proj-progress-wrap">
+          <div class="proj-progress-label"><span>Progresso</span><span>40%</span></div>
+          <div class="proj-progress-bar"><div class="proj-progress-fill" style="width:40%"></div></div>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-members">
+            <div class="proj-avatar" style="background:#8B5CF6">JS</div>
+            <div class="proj-avatar" style="background:#F59E0B">CA</div>
+          </div>
+          <span class="proj-updated">Atualizado 08/05</span>
+        </div>
+      </a>
+
+      <!-- Gamma -->
+      <a class="proj-card" href="documentos.html?proj=gamma" style="--proj-color:#10B981;--proj-soft:#ECFDF5">
+        <div class="proj-card-header">
+          <div class="proj-icon-wrap"><i class="ti ti-folders"></i></div>
+          <button class="proj-menu-btn" onclick="event.preventDefault();event.stopPropagation();openModal('modal-del-proj')"><i class="ti ti-dots-vertical"></i></button>
+        </div>
+        <div class="proj-name">Projeto Gamma</div>
+        <div class="proj-desc">Plataforma de testes automatizados e planos de qualidade.</div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="proj-stat-val">7</span><span class="proj-stat-lbl">Docs</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">6</span><span class="proj-stat-lbl">Ativos</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">1</span><span class="proj-stat-lbl">Revisão</span></div>
+        </div>
+        <div class="proj-progress-wrap">
+          <div class="proj-progress-label"><span>Progresso</span><span>85%</span></div>
+          <div class="proj-progress-bar"><div class="proj-progress-fill" style="width:85%"></div></div>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-members">
+            <div class="proj-avatar" style="background:#10B981">PL</div>
+            <div class="proj-avatar" style="background:#3B82F6">JS</div>
+            <div class="proj-avatar" style="background:#EF4444">RT</div>
+            <div class="proj-avatar" style="background:#F59E0B">+2</div>
+          </div>
+          <span class="proj-updated">Atualizado 05/05</span>
+        </div>
+      </a>
+
+      <!-- Delta -->
+      <a class="proj-card" href="documentos.html?proj=delta" style="--proj-color:#F59E0B;--proj-soft:#FFFBEB">
+        <div class="proj-card-header">
+          <div class="proj-icon-wrap"><i class="ti ti-folders"></i></div>
+          <button class="proj-menu-btn" onclick="event.preventDefault();event.stopPropagation();openModal('modal-del-proj')"><i class="ti ti-dots-vertical"></i></button>
+        </div>
+        <div class="proj-name">Projeto Delta</div>
+        <div class="proj-desc">Manuais de usuário e guias de onboarding do produto.</div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="proj-stat-val">4</span><span class="proj-stat-lbl">Docs</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">3</span><span class="proj-stat-lbl">Ativos</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">0</span><span class="proj-stat-lbl">Revisão</span></div>
+        </div>
+        <div class="proj-progress-wrap">
+          <div class="proj-progress-label"><span>Progresso</span><span>75%</span></div>
+          <div class="proj-progress-bar"><div class="proj-progress-fill" style="width:75%"></div></div>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-members">
+            <div class="proj-avatar" style="background:#F59E0B">CA</div>
+            <div class="proj-avatar" style="background:#8B5CF6">MA</div>
+          </div>
+          <span class="proj-updated">Atualizado 01/05</span>
+        </div>
+      </a>
+
+      <!-- Epsilon -->
+      <a class="proj-card" href="documentos.html?proj=epsilon" style="--proj-color:#EF4444;--proj-soft:#FEF2F2">
+        <div class="proj-card-header">
+          <div class="proj-icon-wrap"><i class="ti ti-folders"></i></div>
+          <button class="proj-menu-btn" onclick="event.preventDefault();event.stopPropagation();openModal('modal-del-proj')"><i class="ti ti-dots-vertical"></i></button>
+        </div>
+        <div class="proj-name">Projeto Epsilon</div>
+        <div class="proj-desc">Arquitetura de sistema e documentação de infraestrutura.</div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="proj-stat-val">4</span><span class="proj-stat-lbl">Docs</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">4</span><span class="proj-stat-lbl">Ativos</span></div>
+          <div class="proj-stat"><span class="proj-stat-val">0</span><span class="proj-stat-lbl">Revisão</span></div>
+        </div>
+        <div class="proj-progress-wrap">
+          <div class="proj-progress-label"><span>Progresso</span><span>90%</span></div>
+          <div class="proj-progress-bar"><div class="proj-progress-fill" style="width:90%"></div></div>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-members">
+            <div class="proj-avatar" style="background:#EF4444">RT</div>
+            <div class="proj-avatar" style="background:#3B82F6">JS</div>
+          </div>
+          <span class="proj-updated">Atualizado 29/04</span>
+        </div>
+      </a>
+
+      <!-- New project -->
+      <div class="proj-card-new" onclick="openModal('modal-new-proj')">
+        <i class="ti ti-folder-plus"></i>
+        <span>Novo Projeto</span>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="js/logo.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const user = JSON.parse(localStorage.getItem('df-user') || '{}');
+  const name = user.login ? user.login.split('.')[0] : 'US';
+  document.getElementById('user-avatar').textContent = name.slice(0,2).toUpperCase();
+
+  let selectedColor = '#3B82F6';
+  function pickColor(el) {
+    document.querySelectorAll('.color-opt').forEach(o => o.style.border = '3px solid transparent');
+    el.style.border = '3px solid var(--text)';
+    selectedColor = el.dataset.color;
+  }
+
+  function createProject() {
+    const name = document.getElementById('new-proj-name').value.trim();
+    if (!name) { toast('Informe o nome do projeto.', 'error'); return; }
+    closeModal('modal-new-proj');
+    toast(`Projeto "${name}" criado com sucesso!`, 'success');
+  }
+
+  function filterChip(el, val) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // Search filter
+  document.getElementById('proj-search').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.proj-card').forEach(card => {
+      card.style.display = card.querySelector('.proj-name').textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+</body>
+</html>

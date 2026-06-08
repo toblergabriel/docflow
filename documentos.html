@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Documentos</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    .toolbar { display:flex; align-items:center; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+    .toolbar .search-box { flex:1; min-width:160px; }
+    .toolbar .search-box input { padding-left:38px; }
+
+    .doc-name-cell { display:flex; align-items:center; gap:10px; }
+    .doc-name-info .doc-title { font-size:13.5px; font-weight:600; }
+    .doc-name-info .doc-sub   { font-size:11px; color:var(--text3); margin-top:2px; }
+
+    .version-badge {
+      font-family: var(--font-mono); font-size:11.5px; font-weight:500;
+      background: var(--surface2); color: var(--text2);
+      padding:2px 8px; border-radius:var(--radius-sm);
+      border:1px solid var(--border);
+    }
+    .table-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+
+    /* Upload progress bar (inside modal) */
+    .upload-progress { display:none; margin-top:14px; }
+    .upload-progress.show { display:block; }
+    .upload-file-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .upload-file-row:last-child { border-bottom:none; }
+    .upload-file-icon { font-size:22px; color:var(--accent); }
+    .upload-file-info { flex:1 }
+    .upload-file-name { font-size:13px; font-weight:600; }
+    .upload-file-size { font-size:11px; color:var(--text3); }
+    .upload-file-status { font-size:11px; font-weight:600; }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- MODAL: UPLOAD -->
+<div class="modal-overlay" id="modal-upload">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title"><i class="ti ti-upload" style="margin-right:6px;color:var(--accent)"></i>Upload de Documentação</span>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-upload')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--text2);margin-bottom:14px">
+        Selecione ou arraste um arquivo para fazer upload neste projeto.<br>
+        <span style="color:var(--text3)">Formatos aceitos: PDF, DOCX, MD, HTML · Tamanho máximo: 50 MB</span>
+      </div>
+
+      <div class="dropzone" id="dropzone-upload" ondragover="this.classList.add('drag-over');event.preventDefault()" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event)">
+        <div class="dropzone-icon"><i class="ti ti-cloud-upload"></i></div>
+        <div class="dropzone-title">Arraste o arquivo aqui</div>
+        <div class="dropzone-hint">— ou —</div>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('file-input').click();event.stopPropagation()">
+          <i class="ti ti-folder-open"></i> Procurar arquivo
+        </button>
+        <input type="file" id="file-input" accept=".pdf,.docx,.doc,.md,.html" style="display:none" onchange="handleFileInput(this)" />
+      </div>
+
+      <div class="upload-progress" id="upload-progress">
+        <div class="upload-file-row" id="upload-file-row">
+          <i class="ti ti-file upload-file-icon"></i>
+          <div class="upload-file-info">
+            <div class="upload-file-name" id="upload-fname">—</div>
+            <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" id="upload-prog-fill" style="width:0%"></div></div>
+          </div>
+          <div class="upload-file-status" id="upload-status" style="color:var(--accent)">0%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Projeto</label>
+          <select class="form-select" id="upload-projeto">
+            <option value="alpha">Projeto Alpha</option>
+            <option value="beta">Projeto Beta</option>
+            <option value="gamma">Projeto Gamma</option>
+            <option value="delta">Projeto Delta</option>
+            <option value="epsilon">Projeto Epsilon</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Tipo de Documento</label>
+          <select class="form-select" id="upload-tipo">
+            <option>Requisito</option><option>API</option><option>Teste</option>
+            <option>Manual</option><option>Técnico</option><option>Outro</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-upload')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-do-upload" onclick="doUpload()"><i class="ti ti-upload"></i> Fazer Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EXCLUIR DOCUMENTO -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal-box sm">
+    <div class="modal-body" style="text-align:center;padding:28px 24px">
+      <div style="width:56px;height:56px;border-radius:14px;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--danger-t);margin:0 auto 14px"><i class="ti ti-trash"></i></div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">Excluir documento?</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:22px" id="del-doc-name">Esta ação não pode ser desfeita.</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-secondary" onclick="closeModal('modal-delete')">Cancelar</button>
+        <button class="btn btn-danger" id="btn-confirm-del"><i class="ti ti-trash"></i> Excluir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR STATUS -->
+<div class="modal-overlay" id="modal-status">
+  <div class="modal-box sm">
+    <div class="modal-header">
+      <span class="modal-title">Alterar Status</span>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-status')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px">Selecione o novo status para: <strong id="status-doc-name">—</strong></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border-radius:var(--radius);border:1px solid var(--border)">
+          <input type="radio" name="status-radio" value="ativo" style="accent-color:var(--success)" checked />
+          <span class="badge badge-success">Ativo</span>
+          <span style="font-size:12px;color:var(--text2);margin-left:4px">Documento disponível e em uso.</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border-radius:var(--radius);border:1px solid var(--border)">
+          <input type="radio" name="status-radio" value="revisao" style="accent-color:var(--warn)" />
+          <span class="badge badge-warn">Em Revisão</span>
+          <span style="font-size:12px;color:var(--text2);margin-left:4px">Aguardando aprovação.</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;border-radius:var(--radius);border:1px solid var(--border)">
+          <input type="radio" name="status-radio" value="arquivado" style="accent-color:var(--text3)" />
+          <span class="badge badge-neutral">Arquivado</span>
+          <span style="font-size:12px;color:var(--text2);margin-left:4px">Não utilizado atualmente.</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-status')">Cancelar</button>
+      <button class="btn btn-primary" onclick="closeModal('modal-status');toast('Status atualizado com sucesso!','success')"><i class="ti ti-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-brand" data-logo data-logo-size="30" data-logo-text="true"></div>
+    <div class="topbar-center">
+      <nav class="breadcrumb">
+        <a href="index.html">Início</a><span class="sep">›</span>
+        <a href="projetos.html">Projetos</a><span class="sep">›</span>
+        <span class="current" id="bc-proj">Projeto Alpha</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="theme-toggle"><i class="ti ti-moon"></i></button>
+      <button class="icon-btn" onclick="toast('Nenhuma notificação nova.','info')"><i class="ti ti-bell"></i></button>
+      <button class="avatar-btn" onclick="window.location.href='perfil.html'" id="user-avatar">JS</button>
+    </div>
+  </header>
+
+  <nav class="sidebar">
+    <div class="sidebar-section">Menu</div>
+    <a class="nav-item" href="index.html"><i class="ti ti-home"></i><span class="nav-label">Início</span></a>
+    <a class="nav-item" href="projetos.html"><i class="ti ti-folders"></i><span class="nav-label">Projetos</span></a>
+    <a class="nav-item active" href="documentos.html"><i class="ti ti-file-text"></i><span class="nav-label">Documentos</span></a>
+    <a class="nav-item" href="perfil.html"><i class="ti ti-user"></i><span class="nav-label">Perfil</span></a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Projetos</div>
+    <a class="nav-item active" href="documentos.html?proj=alpha"><span class="proj-dot" style="background:#3B82F6"></span><span class="nav-label">Projeto Alpha</span><span class="nav-badge">5</span></a>
+    <a class="nav-item" href="documentos.html?proj=beta"><span class="proj-dot" style="background:#8B5CF6"></span><span class="nav-label">Projeto Beta</span><span class="nav-badge">3</span></a>
+    <a class="nav-item" href="documentos.html?proj=gamma"><span class="proj-dot" style="background:#10B981"></span><span class="nav-label">Projeto Gamma</span><span class="nav-badge">7</span></a>
+    <a class="nav-item" href="documentos.html?proj=delta"><span class="proj-dot" style="background:#F59E0B"></span><span class="nav-label">Projeto Delta</span><span class="nav-badge">4</span></a>
+    <a class="nav-item" href="documentos.html?proj=epsilon"><span class="proj-dot" style="background:#EF4444"></span><span class="nav-label">Projeto Epsilon</span><span class="nav-badge">4</span></a>
+    <div class="sidebar-divider"></div>
+    <a class="nav-item" href="login.html" onclick="logout(); return false;"><i class="ti ti-logout"></i><span class="nav-label">Sair</span></a>
+  </nav>
+
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <div class="page-header-left">
+        <div class="page-title" id="page-title-proj">Documentos — Projeto Alpha</div>
+        <div class="page-subtitle">5 documentos encontrados</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="openModal('modal-upload')"><i class="ti ti-upload"></i> Upload</button>
+        <button class="btn btn-primary" onclick="openModal('modal-upload')"><i class="ti ti-plus"></i> Nova Documentação</button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar fade-in fade-in-1">
+      <div class="search-box" style="flex:1;min-width:180px">
+        <i class="ti ti-search"></i>
+        <input type="text" class="form-input" id="doc-search" placeholder="Buscar documento..." />
+      </div>
+      <select class="form-select" id="filter-tipo" style="width:auto" onchange="applyFilters()">
+        <option value="">Tipo</option>
+        <option value="Requisito">Requisito</option>
+        <option value="API">API</option>
+        <option value="Teste">Teste</option>
+        <option value="Manual">Manual</option>
+        <option value="Técnico">Técnico</option>
+      </select>
+      <select class="form-select" id="filter-status" style="width:auto" onchange="applyFilters()">
+        <option value="">Status</option>
+        <option value="Ativo">Ativo</option>
+        <option value="Em Revisão">Em Revisão</option>
+        <option value="Arquivado">Arquivado</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilters()"><i class="ti ti-x"></i> Limpar</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card fade-in fade-in-2">
+      <table id="docs-table">
+        <thead>
+          <tr>
+            <th>Documento</th>
+            <th>Tipo</th>
+            <th>Versão</th>
+            <th>Status</th>
+            <th>Atualizado</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="docs-tbody">
+          <tr onclick="window.location.href='visualizador.html'">
+            <td>
+              <div class="doc-name-cell">
+                <div class="ftype-icon ftype-pdf"><i class="ti ti-file-type-pdf"></i></div>
+                <div class="doc-name-info">
+                  <div class="doc-title">Especificação de Requisitos v1.2</div>
+                  <div class="doc-sub">especificacao_req_v1.2.pdf · 1.8 MB</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="tag">Requisito</span></td>
+            <td><span class="version-badge">v1.2</span></td>
+            <td><span class="badge badge-success">Ativo</span></td>
+            <td style="color:var(--text2);font-size:13px">12/05/2025</td>
+            <td onclick="event.stopPropagation()">
+              <div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="window.location.href='visualizador.html'" title="Visualizar"><i class="ti ti-eye"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="openStatusModal('Especificação de Requisitos')" title="Status"><i class="ti ti-edit"></i></button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger-t)" onclick="confirmDelete('Especificação de Requisitos v1.2', ()=>deleteRow(this))" title="Excluir"><i class="ti ti-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          <tr onclick="window.location.href='visualizador.html'">
+            <td>
+              <div class="doc-name-cell">
+                <div class="ftype-icon ftype-api"><i class="ti ti-api"></i></div>
+                <div class="doc-name-info">
+                  <div class="doc-title">Documentação de API – Acft</div>
+                  <div class="doc-sub">api_docs_acft.md · 0.4 MB</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="tag" style="background:#D1FAE5;color:#065F46">API</span></td>
+            <td><span class="version-badge">v3.0</span></td>
+            <td><span class="badge badge-success">Ativo</span></td>
+            <td style="color:var(--text2);font-size:13px">08/05/2025</td>
+            <td onclick="event.stopPropagation()">
+              <div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="window.location.href='visualizador.html'"><i class="ti ti-eye"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="openStatusModal('Documentação de API – Acft')"><i class="ti ti-edit"></i></button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger-t)" onclick="confirmDelete('Documentação de API – Acft', ()=>deleteRow(this))"><i class="ti ti-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          <tr onclick="window.location.href='visualizador.html'">
+            <td>
+              <div class="doc-name-cell">
+                <div class="ftype-icon ftype-test"><i class="ti ti-test-pipe"></i></div>
+                <div class="doc-name-info">
+                  <div class="doc-title">Plano de Testes – Sprint 14</div>
+                  <div class="doc-sub">plano_testes_s14.docx · 0.9 MB</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="tag" style="background:#FEF3C7;color:#92400E">Teste</span></td>
+            <td><span class="version-badge">v2.1</span></td>
+            <td><span class="badge badge-warn">Em Revisão</span></td>
+            <td style="color:var(--text2);font-size:13px">05/05/2025</td>
+            <td onclick="event.stopPropagation()">
+              <div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="window.location.href='visualizador.html'"><i class="ti ti-eye"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="openStatusModal('Plano de Testes – Sprint 14')"><i class="ti ti-edit"></i></button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger-t)" onclick="confirmDelete('Plano de Testes – Sprint 14', ()=>deleteRow(this))"><i class="ti ti-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          <tr onclick="window.location.href='visualizador.html'">
+            <td>
+              <div class="doc-name-cell">
+                <div class="ftype-icon ftype-man"><i class="ti ti-book"></i></div>
+                <div class="doc-name-info">
+                  <div class="doc-title">Manual do Usuário</div>
+                  <div class="doc-sub">manual_usuario.pdf · 3.2 MB</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="tag" style="background:#F3E8FF;color:#6D28D9">Manual</span></td>
+            <td><span class="version-badge">v1.0</span></td>
+            <td><span class="badge badge-neutral">Arquivado</span></td>
+            <td style="color:var(--text2);font-size:13px">01/05/2025</td>
+            <td onclick="event.stopPropagation()">
+              <div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="window.location.href='visualizador.html'"><i class="ti ti-eye"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="openStatusModal('Manual do Usuário')"><i class="ti ti-edit"></i></button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger-t)" onclick="confirmDelete('Manual do Usuário', ()=>deleteRow(this))"><i class="ti ti-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          <tr onclick="window.location.href='visualizador.html'">
+            <td>
+              <div class="doc-name-cell">
+                <div class="ftype-icon ftype-tech"><i class="ti ti-server"></i></div>
+                <div class="doc-name-info">
+                  <div class="doc-title">Arquitetura do Sistema</div>
+                  <div class="doc-sub">arquitetura_sistema.pdf · 2.1 MB</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="tag" style="background:#F1F5F9;color:#475569">Técnico</span></td>
+            <td><span class="version-badge">v4.2</span></td>
+            <td><span class="badge badge-success">Ativo</span></td>
+            <td style="color:var(--text2);font-size:13px">29/04/2025</td>
+            <td onclick="event.stopPropagation()">
+              <div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="window.location.href='visualizador.html'"><i class="ti ti-eye"></i></button>
+                <button class="btn btn-ghost btn-sm" onclick="openStatusModal('Arquitetura do Sistema')"><i class="ti ti-edit"></i></button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger-t)" onclick="confirmDelete('Arquitetura do Sistema', ()=>deleteRow(this))"><i class="ti ti-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination fade-in fade-in-3">
+      <button class="page-btn pg-text">‹ Anterior</button>
+      <button class="page-btn active">1</button>
+      <button class="page-btn">2</button>
+      <button class="page-btn">3</button>
+      <span style="font-size:13px;color:var(--text3);padding:0 4px">…</span>
+      <button class="page-btn">8</button>
+      <button class="page-btn pg-text">Próximo ›</button>
+    </div>
+  </main>
+</div>
+
+<script src="js/logo.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const user = JSON.parse(localStorage.getItem('df-user') || '{}');
+  const name = user.login ? user.login.split('.')[0] : 'US';
+  document.getElementById('user-avatar').textContent = name.slice(0,2).toUpperCase();
+
+  // Read project from URL
+  const params = new URLSearchParams(location.search);
+  const projMap = { alpha:'Projeto Alpha', beta:'Projeto Beta', gamma:'Projeto Gamma', delta:'Projeto Delta', epsilon:'Projeto Epsilon' };
+  const projKey = params.get('proj') || 'alpha';
+  const projName = projMap[projKey] || 'Projeto Alpha';
+  document.getElementById('bc-proj').textContent = projName;
+  document.getElementById('page-title-proj').textContent = `Documentos — ${projName}`;
+
+  // Search + filter
+  function applyFilters() {
+    const q    = document.getElementById('doc-search').value.toLowerCase();
+    const tipo = document.getElementById('filter-tipo').value.toLowerCase();
+    const stat = document.getElementById('filter-status').value.toLowerCase();
+    document.querySelectorAll('#docs-tbody tr').forEach(row => {
+      const txt = row.textContent.toLowerCase();
+      row.style.display = txt.includes(q || '') && txt.includes(tipo) && txt.includes(stat) ? '' : 'none';
+    });
+  }
+  document.getElementById('doc-search').addEventListener('input', applyFilters);
+
+  function clearFilters() {
+    document.getElementById('doc-search').value = '';
+    document.getElementById('filter-tipo').value = '';
+    document.getElementById('filter-status').value = '';
+    applyFilters();
+  }
+
+  function deleteRow(btn) {
+    const row = btn.closest('tr');
+    if (row) { row.style.opacity = '0'; row.style.transition = 'opacity .3s'; setTimeout(() => row.remove(), 300); }
+  }
+
+  function openStatusModal(name) {
+    document.getElementById('status-doc-name').textContent = name;
+    openModal('modal-status');
+  }
+
+  // Upload simulation
+  let selectedFile = null;
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropzone-upload').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) showFilePreview(file);
+  }
+
+  function handleFileInput(input) {
+    if (input.files[0]) showFilePreview(input.files[0]);
+  }
+
+  function showFilePreview(file) {
+    selectedFile = file;
+    const zone = document.getElementById('dropzone-upload');
+    zone.innerHTML = `
+      <div class="dropzone-icon" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent)"><i class="ti ti-file-check"></i></div>
+      <div class="dropzone-title">${file.name}</div>
+      <div class="dropzone-hint">${(file.size/1024).toFixed(0)} KB · Pronto para upload</div>
+    `;
+    zone.style.borderColor = 'var(--accent)';
+  }
+
+  function doUpload() {
+    if (!selectedFile) { toast('Selecione um arquivo antes de fazer o upload.', 'error'); return; }
+    const prog = document.getElementById('upload-progress');
+    const fill = document.getElementById('upload-prog-fill');
+    const stat = document.getElementById('upload-status');
+    document.getElementById('upload-fname').textContent = selectedFile.name;
+    prog.classList.add('show');
+    document.getElementById('btn-do-upload').disabled = true;
+
+    let pct = 0;
+    const iv = setInterval(() => {
+      pct += Math.random() * 18 + 6;
+      if (pct >= 100) { pct = 100; clearInterval(iv); }
+      fill.style.width = pct + '%';
+      stat.textContent = Math.round(pct) + '%';
+      if (pct === 100) {
+        stat.style.color = 'var(--success)';
+        stat.textContent = '✓ Concluído';
+        setTimeout(() => {
+          closeModal('modal-upload');
+          toast(`"${selectedFile.name}" enviado com sucesso!`, 'success');
+          selectedFile = null;
+        }, 600);
+      }
+    }, 120);
+  }
+</script>
+</body>
+</html>

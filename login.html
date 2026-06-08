@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Login</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+    .login-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .login-bg::before {
+      content: '';
+      position: absolute;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,.12) 0%, transparent 70%);
+    }
+    .login-bg::after {
+      content: '';
+      position: absolute;
+      bottom: -150px; left: -150px;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(14,165,233,.09) 0%, transparent 70%);
+    }
+
+    .login-wrapper {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      width: min(900px, 96vw);
+      min-height: 540px;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+
+    .login-hero {
+      background: linear-gradient(145deg, #0F1C36 0%, #1a3268 100%);
+      padding: 48px 40px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .login-hero::before {
+      content: '';
+      position: absolute; top: -80px; right: -80px;
+      width: 300px; height: 300px; border-radius: 50%;
+      background: rgba(37,99,235,.2);
+    }
+    .login-hero::after {
+      content: '';
+      position: absolute; bottom: -60px; left: -40px;
+      width: 220px; height: 220px; border-radius: 50%;
+      background: rgba(14,165,233,.12);
+    }
+    .hero-logo { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+    .hero-logo .ico {
+      width: 40px; height: 40px; background: var(--accent); border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero-logo .ico svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; }
+    .hero-logo span { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.5px; }
+
+    .hero-content { position: relative; z-index: 1; }
+    .hero-title { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.25; margin-bottom: 12px; letter-spacing: -.5px; }
+    .hero-sub { font-size: 14px; color: rgba(255,255,255,.55); line-height: 1.6; }
+
+    .hero-features { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+    .feat-item { display: flex; align-items: center; gap: 10px; }
+    .feat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+    .feat-text { font-size: 13px; color: rgba(255,255,255,.6); }
+
+    .login-form-area {
+      background: var(--surface);
+      padding: 48px 44px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .form-top { margin-bottom: 32px; }
+    .form-heading { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: -.4px; }
+    .form-heading-sub { font-size: 13.5px; color: var(--text2); }
+
+    .login-btn {
+      width: 100%; padding: 12px;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius);
+      font-size: 14.5px; font-weight: 700;
+      cursor: pointer; margin-top: 6px;
+      transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: var(--font-main);
+    }
+    .login-btn:hover {
+      background: var(--accent-h); transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(37,99,235,.35);
+    }
+    .login-btn:active { transform: translateY(0); }
+
+    .form-footer { text-align: center; margin-top: 18px; font-size: 12.5px; color: var(--text3); }
+
+    .theme-corner {
+      position: fixed; top: 20px; right: 20px;
+      z-index: 100;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 17px; color: var(--text2);
+      transition: all var(--transition); box-shadow: var(--shadow-sm);
+    }
+    .theme-corner:hover { color: var(--text); border-color: var(--border2); }
+
+    @media (max-width: 640px) {
+      .login-wrapper { grid-template-columns: 1fr; }
+      .login-hero { display: none; }
+      .login-form-area { padding: 36px 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <button class="theme-corner" id="theme-toggle" title="Alternar tema">
+    <i class="ti ti-moon"></i>
+  </button>
+
+  <div class="login-bg"></div>
+
+  <div class="login-wrapper fade-in">
+    <!-- HERO -->
+    <div class="login-hero">
+      <div class="login-df-logo" data-logo data-logo-size="38" data-logo-text="true" data-logo-tagline="false"></div>
+
+      <div class="hero-content">
+        <div class="hero-title">Gerencie seus<br>documentos com<br>inteligência.</div>
+        <div class="hero-sub">Organize, versione e colabore em projetos de documentação de forma simples e eficiente.</div>
+      </div>
+
+      <div class="hero-features">
+        <div class="feat-item"><div class="feat-dot"></div><div class="feat-text">Controle de versões automático</div></div>
+        <div class="feat-item"><div class="feat-dot"></div><div class="feat-text">Organização por projetos e categorias</div></div>
+        <div class="feat-item"><div class="feat-dot"></div><div class="feat-text">Upload com validação de formato e tamanho</div></div>
+        <div class="feat-item"><div class="feat-dot"></div><div class="feat-text">Fluxo de status: Ativo, Em Revisão, Arquivado</div></div>
+      </div>
+    </div>
+
+    <!-- FORM -->
+    <div class="login-form-area">
+      <div class="form-top">
+        <div class="form-heading">Bem-vindo de volta</div>
+        <div class="form-heading-sub">Faça login para acessar o DocFlow</div>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label">Login</label>
+          <div class="search-box" style="position:relative">
+            <i class="ti ti-user" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none"></i>
+            <input type="text" class="form-input" id="inp-login" placeholder="Digite seu login" style="padding-left:38px" value="" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <div style="position:relative">
+            <i class="ti ti-lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none"></i>
+            <input type="password" class="form-input" id="inp-senha" placeholder="" style="padding-left:38px;padding-right:42px" value="" required />
+            <button type="button" id="toggle-pass"
+              style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:17px;padding:0;display:flex">
+              <i class="ti ti-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Organização</label>
+          <div style="position:relative">
+            <i class="ti ti-building" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none"></i>
+            <input type="text" class="form-input" id="inp-org" placeholder="Nome da organização" style="padding-left:38px" value="" required />
+          </div>
+        </div>
+
+        <button type="submit" class="login-btn">
+          <i class="ti ti-login"></i> Entrar
+        </button>
+      </form>
+
+      <div class="form-footer">
+        DocFlow &copy; 2025 · Sistema de Gerenciamento de Documentos
+      </div>
+    </div>
+  </div>
+
+  <script src="js/logo.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Toggle password visibility
+    document.getElementById('toggle-pass').addEventListener('click', function () {
+      const inp = document.getElementById('inp-senha');
+      const icon = this.querySelector('i');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'ti ti-eye-off';
+      } else {
+        inp.type = 'password';
+        icon.className = 'ti ti-eye';
+      }
+    });
+
+    // Login form
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const login = document.getElementById('inp-login').value.trim();
+      const senha = document.getElementById('inp-senha').value.trim();
+      const org   = document.getElementById('inp-org').value.trim();
+
+      if (!login || !senha || !org) {
+        toast('Preencha todos os campos.', 'error'); return;
+      }
+
+      const btn = this.querySelector('.login-btn');
+      btn.innerHTML = '<i class="ti ti-loader-2" style="animation:spin .7s linear infinite"></i> Entrando...';
+      btn.disabled = true;
+
+      setTimeout(() => {
+        localStorage.setItem('df-user', JSON.stringify({ login, org }));
+        window.location.href = 'index.html';
+      }, 900);
+    });
+  </script>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</body>
+</html>

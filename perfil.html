@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Perfil</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    .profile-layout { display:grid; grid-template-columns:300px 1fr; gap:20px; }
+    @media (max-width:860px) { .profile-layout { grid-template-columns:1fr; } }
+
+    .profile-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-lg); overflow:hidden;
+    }
+    .profile-banner {
+      height:90px;
+      background: linear-gradient(120deg, #1B2A4A, #1a3268, #1e3a72);
+    }
+    .profile-avatar-wrap {
+      display:flex; flex-direction:column; align-items:center;
+      padding:0 20px 20px; margin-top:-36px;
+    }
+    .profile-avatar {
+      width:72px; height:72px; border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex; align-items:center; justify-content:center;
+      font-size:26px; font-weight:800; color:#fff;
+      border:4px solid var(--surface);
+      margin-bottom:12px;
+    }
+    .profile-name { font-size:17px; font-weight:800; text-align:center; margin-bottom:2px; }
+    .profile-role { font-size:12.5px; color:var(--text2); text-align:center; margin-bottom:14px; }
+    .profile-org  { display:inline-flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:4px 12px; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:16px; }
+
+    .profile-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px; background:var(--border); border-top:1px solid var(--border); }
+    .profile-stat { background:var(--surface); padding:12px; text-align:center; }
+    .profile-stat-val { font-size:18px; font-weight:800; }
+    .profile-stat-lbl { font-size:10px; color:var(--text3); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+    .setting-group { margin-bottom:24px; }
+    .setting-group-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.7px; color:var(--text3); margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+    .setting-row {
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      padding:12px 0; border-bottom:1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom:none; }
+    .setting-row-left { display:flex; align-items:center; gap:12px; }
+    .setting-icon { width:34px; height:34px; border-radius:var(--radius); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .setting-label { font-size:13.5px; font-weight:600; }
+    .setting-sub   { font-size:12px; color:var(--text2); }
+
+    /* Toggle switch */
+    .toggle-wrap { position:relative; display:inline-block; width:44px; height:24px; flex-shrink:0; }
+    .toggle-wrap input { opacity:0; width:0; height:0; }
+    .toggle-slider {
+      position:absolute; inset:0; border-radius:24px;
+      background:var(--border2); cursor:pointer;
+      transition:background .2s;
+    }
+    .toggle-slider::before {
+      content:''; position:absolute;
+      width:18px; height:18px; border-radius:50%;
+      background:#fff; bottom:3px; left:3px;
+      transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.2);
+    }
+    input:checked + .toggle-slider { background:var(--accent); }
+    input:checked + .toggle-slider::before { transform:translateX(20px); }
+
+    .danger-zone {
+      background:var(--danger-bg); border:1px solid var(--danger);
+      border-radius:var(--radius-lg); padding:18px 20px;
+    }
+    .danger-zone-title { font-size:14px; font-weight:700; color:var(--danger-t); margin-bottom:6px; }
+    .danger-zone-sub   { font-size:12.5px; color:var(--danger-t); opacity:.8; margin-bottom:14px; }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-brand" data-logo data-logo-size="30" data-logo-text="true"></div>
+    <div class="topbar-center">
+      <nav class="breadcrumb">
+        <a href="index.html">Início</a><span class="sep">›</span>
+        <span class="current">Perfil</span>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="theme-toggle"><i class="ti ti-moon"></i></button>
+      <button class="icon-btn" onclick="toast('Nenhuma notificação nova.','info')"><i class="ti ti-bell"></i></button>
+      <button class="avatar-btn" id="user-avatar">JS</button>
+    </div>
+  </header>
+
+  <nav class="sidebar">
+    <div class="sidebar-section">Menu</div>
+    <a class="nav-item" href="index.html"><i class="ti ti-home"></i><span class="nav-label">Início</span></a>
+    <a class="nav-item" href="projetos.html"><i class="ti ti-folders"></i><span class="nav-label">Projetos</span></a>
+    <a class="nav-item" href="documentos.html"><i class="ti ti-file-text"></i><span class="nav-label">Documentos</span></a>
+    <a class="nav-item active" href="perfil.html"><i class="ti ti-user"></i><span class="nav-label">Perfil</span></a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Projetos</div>
+    <a class="nav-item" href="documentos.html?proj=alpha"><span class="proj-dot" style="background:#3B82F6"></span><span class="nav-label">Projeto Alpha</span><span class="nav-badge">5</span></a>
+    <a class="nav-item" href="documentos.html?proj=beta"><span class="proj-dot" style="background:#8B5CF6"></span><span class="nav-label">Projeto Beta</span><span class="nav-badge">3</span></a>
+    <a class="nav-item" href="documentos.html?proj=gamma"><span class="proj-dot" style="background:#10B981"></span><span class="nav-label">Projeto Gamma</span><span class="nav-badge">7</span></a>
+    <a class="nav-item" href="documentos.html?proj=delta"><span class="proj-dot" style="background:#F59E0B"></span><span class="nav-label">Projeto Delta</span><span class="nav-badge">4</span></a>
+    <a class="nav-item" href="documentos.html?proj=epsilon"><span class="proj-dot" style="background:#EF4444"></span><span class="nav-label">Projeto Epsilon</span><span class="nav-badge">4</span></a>
+    <div class="sidebar-divider"></div>
+    <a class="nav-item" href="login.html" onclick="logout(); return false;"><i class="ti ti-logout"></i><span class="nav-label">Sair</span></a>
+  </nav>
+
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <div class="page-header-left">
+        <div class="page-title">Perfil</div>
+        <div class="page-subtitle">Gerencie suas informações e preferências</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" onclick="saveProfile()"><i class="ti ti-device-floppy"></i> Salvar Alterações</button>
+      </div>
+    </div>
+
+    <div class="profile-layout fade-in fade-in-1">
+
+      <!-- Profile card -->
+      <div>
+        <div class="profile-card" style="margin-bottom:16px">
+          <div class="profile-banner"></div>
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar" id="prof-avatar"></div>
+            <div class="profile-name" id="prof-name"></div>
+            <div class="profile-role">Administrador</div>
+            <div class="profile-org"><i class="ti ti-building" style="font-size:13px"></i><span id="prof-org">Tech Corp</span></div>
+            <button class="btn btn-secondary btn-sm" onclick="toast('Funcionalidade em breve.','info')"><i class="ti ti-camera"></i> Alterar foto</button>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat"><div class="profile-stat-val">23</div><div class="profile-stat-lbl">Docs</div></div>
+            <div class="profile-stat"><div class="profile-stat-val">5</div><div class="profile-stat-lbl">Projetos</div></div>
+            <div class="profile-stat"><div class="profile-stat-val">8</div><div class="profile-stat-lbl">Uploads</div></div>
+          </div>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="danger-zone">
+          <div class="danger-zone-title"><i class="ti ti-alert-triangle" style="margin-right:6px"></i>Zona de Perigo</div>
+          <div class="danger-zone-sub">Estas ações são irreversíveis. Proceda com cautela.</div>
+          <button class="btn btn-danger btn-sm" onclick="toast('Sessões encerradas em todos os dispositivos.','success')"><i class="ti ti-logout"></i> Encerrar todas as sessões</button>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div>
+        <div class="card card-pad fade-in fade-in-2" style="margin-bottom:20px">
+
+          <div class="setting-group">
+            <div class="setting-group-title">Informações Pessoais</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:4px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Nome</label>
+                <input type="text" class="form-input" id="inp-nome" value="" />
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Login</label>
+                <input type="text" class="form-input" id="inp-login" value="" />
+              </div>
+            </div>
+            <div style="margin-top:14px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">E-mail</label>
+                <div style="position:relative">
+                  <i class="ti ti-mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px"></i>
+                  <input type="email" class="form-input" id="inp-email" value="" style="padding-left:38px" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-group-title">Organização</div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Nome da Organização</label>
+              <div style="position:relative">
+                <i class="ti ti-building" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px"></i>
+                <input type="text" class="form-input" id="inp-org2" value="Tech Corp" style="padding-left:38px" />
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group" style="margin-bottom:0">
+            <div class="setting-group-title">Segurança</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Senha Atual</label>
+                <input type="password" class="form-input" placeholder="••••••••" />
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Nova Senha</label>
+                <input type="password" class="form-input" placeholder="••••••••" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Preferences -->
+        <div class="card card-pad fade-in fade-in-3">
+          <div class="setting-group-title">Preferências</div>
+
+          <div class="setting-row">
+            <div class="setting-row-left">
+              <div class="setting-icon" style="background:#EFF6FF;color:#2563EB"><i class="ti ti-moon"></i></div>
+              <div>
+                <div class="setting-label">Modo Escuro</div>
+                <div class="setting-sub">Alterna entre tema claro e escuro</div>
+              </div>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="toggle-dark" onchange="toggleTheme()" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-left">
+              <div class="setting-icon" style="background:#ECFDF5;color:#059669"><i class="ti ti-bell"></i></div>
+              <div>
+                <div class="setting-label">Notificações por E-mail</div>
+                <div class="setting-sub">Receba alertas de novos uploads</div>
+              </div>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-left">
+              <div class="setting-icon" style="background:#FFFBEB;color:#D97706"><i class="ti ti-clock"></i></div>
+              <div>
+                <div class="setting-label">Alerta de Revisão Pendente</div>
+                <div class="setting-sub">Notifica quando docs ficam em revisão por mais de 7 dias</div>
+              </div>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row" style="border-bottom:none">
+            <div class="setting-row-left">
+              <div class="setting-icon" style="background:#F3E8FF;color:#7C3AED"><i class="ti ti-layout-dashboard"></i></div>
+              <div>
+                <div class="setting-label">Dashboard Compacto</div>
+                <div class="setting-sub">Exibe menos informações na tela inicial</div>
+              </div>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/logo.js"></script>
+<script src="js/app.js"></script>
+<script>
+  function getSavedUser() {
+    try {
+      return JSON.parse(localStorage.getItem('df-user') || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function getDisplayName(user) {
+    const rawName = user.name || user.nome || '';
+    const rawLogin = user.login || '';
+    const fallbackName = rawLogin ? rawLogin.split('@')[0].split('.')[0] : 'Usuário';
+    const name = rawName || fallbackName;
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
+  function getProfileEmail(login, org) {
+    const cleanLogin = (login || '').trim().toLowerCase();
+    const cleanOrg = (org || 'organizacao')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '')
+      .replace(/[^a-z0-9.-]/g, '');
+
+    return cleanLogin ? `${cleanLogin}@${cleanOrg || 'organizacao'}.com` : '';
+  }
+
+  const user = getSavedUser();
+  const displayName = getDisplayName(user);
+  const initials = displayName.slice(0, 2).toUpperCase();
+
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('prof-avatar').textContent = initials;
+  document.getElementById('prof-name').textContent = displayName;
+  document.getElementById('inp-nome').value = user.name || user.nome || displayName;
+  document.getElementById('inp-login').value = user.login || '';
+  document.getElementById('prof-org').textContent = user.org || 'Organização';
+  document.getElementById('inp-org2').value = user.org || '';
+  document.getElementById('inp-email').value = user.email || getProfileEmail(user.login, user.org);
+
+  // Sync dark toggle with current theme
+  document.getElementById('toggle-dark').checked = getTheme() === 'dark';
+
+  function saveProfile() {
+    const newName = document.getElementById('inp-nome').value.trim();
+    const newLogin = document.getElementById('inp-login').value.trim();
+    const newOrg = document.getElementById('inp-org2').value.trim();
+    if (!newLogin) {
+      toast('Informe o login antes de salvar.', 'error');
+      return;
+    }
+    const newEmail = getProfileEmail(newLogin, newOrg);
+    const updatedUser = { ...getSavedUser(), name: newName, login: newLogin, org: newOrg, email: newEmail };
+    localStorage.setItem('df-user', JSON.stringify(updatedUser));
+    const updatedName = getDisplayName(updatedUser);
+    const updatedInitials = updatedName.slice(0, 2).toUpperCase();
+    document.getElementById('user-avatar').textContent = updatedInitials;
+    document.getElementById('prof-avatar').textContent = updatedInitials;
+    document.getElementById('prof-name').textContent = updatedName;
+    document.getElementById('prof-org').textContent  = newOrg || 'Organização';
+    document.getElementById('inp-email').value = newEmail;
+    toast('Perfil atualizado com sucesso!', 'success');
+  }
+</script>
+</body>
+</html>
